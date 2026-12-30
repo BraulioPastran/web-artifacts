@@ -93,7 +93,7 @@
     // ===== API =====
     async function fetchState() {
       try {
-        const res = await fetch(API_URL);
+        const res = await fetch(API_URL + '?_=' + Date.now());
         if (!res.ok) throw new Error('Error al cargar');
         const data = await res.json();
         teams = data.teams.map(t => ({ ...t }));
@@ -295,7 +295,7 @@
     async function poll() {
       if (saving) return;
       try {
-        const res = await fetch(API_URL);
+        const res = await fetch(API_URL + '?_=' + Date.now());
         if (!res.ok) return;
         const data = await res.json();
         const localPoints = JSON.stringify(points);
