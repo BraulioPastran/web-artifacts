@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>🏓 Liguilla Pádel</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
     body { font-family: 'Inter', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
-    input, button, [contenteditable] { -webkit-tap-highlight-color: transparent; }
     [contenteditable]:focus { outline: none; }
     .match-grid { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
     @media (min-width: 640px) { .match-grid { grid-template-columns: 1fr 1fr; } }
@@ -17,11 +17,9 @@
     .btn-point:disabled { opacity: 0.6; cursor: not-allowed; }
     @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
     .animate-fade-slide { animation: fadeSlideUp 0.25s ease both; }
-    .mode-toggle { transition: all 0.2s ease; }
-    .mode-toggle:active { transform: scale(0.95); }
   </style>
 </head>
-<body class="bg-white text-slate-900 min-h-screen antialiased flex flex-col transition-colors duration-300">
+<body class="bg-white text-slate-900 min-h-screen antialiased flex flex-col">
 
   <!-- Header -->
   <header class="border-b border-slate-200 bg-white/80 backdrop-blur-md sticky top-0 z-20">
@@ -34,7 +32,7 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="toggleTheme()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition" title="Modo oscuro/claro">
+        <button onclick="toggleTheme()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition" title="Modo">
           <span id="themeIcon">🌙</span>
         </button>
         <button onclick="resetAll()" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-500 text-xs font-medium border border-red-200 transition">
@@ -46,60 +44,70 @@
 
   <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-5 space-y-5">
 
-    <!-- Estado de carga -->
     <div id="loadingMsg" class="text-center py-12">
       <div class="inline-block w-8 h-8 border-3 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
       <p class="text-slate-400 text-sm mt-3">Cargando...</p>
     </div>
 
-    <!-- Clasificación -->
-    <section id="mainContent" class="hidden space-y-5">
+    <div id="mainContent" class="hidden space-y-5">
       <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">📊 Clasificación</h2>
-          <button onclick="toggleMode()" class="mode-toggle text-xs text-emerald-600 font-medium px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition">
-            <span id="modeLabel">⚔️ Enfrentamientos</span>
-          </button>
         </div>
         <div id="standings" class="space-y-1.5"></div>
       </section>
 
-      <!-- Tabla de partidos -->
       <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
         <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">🎾 Partidos</h2>
         <div id="matchesGrid" class="match-grid"></div>
       </section>
-    </section>
+    </div>
 
   </main>
 
-  <!-- Toast -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-medium shadow-lg opacity-0 transition-all duration-300 pointer-events-none" style="transform: translate(-50%, 0);">
-  </div>
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-medium shadow-lg opacity-0 transition-all duration-300 pointer-events-none"></div>
 
   <script>
-    // ===== CONFIG =====
-    // Esta URL se actualizará cuando termine el deploy de Vercel
-    const API_URL = "https://liguilla-api.vercel.app";
+    // ===== SUPABASE =====
+    const SUPABASE_URL = "https://rzaeteczpfmwrgtinuri.supabase.co";
+    const SUPABASE_ANON = "sb_publishable_In2LVB0IITuI9DigGen4JA_d6D6WSig";
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
     const MATCHUPS = [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
+    const ROW_ID = 0;
 
     // ===== STATE =====
-    let teams = [];
-    let points = [];
-    let viewMode = 'standings';
+    let teams = [{name:'Pareja 1'},{name:'Pareja 2'},{name:'Pareja 3'},{name:'Pareja 4'}];
+    let points = [null,null,null,null,null,null];
     let loading = true;
     let saving = false;
 
-    // ===== API =====
+    // ===== SUPABASE OPERATIONS =====
+    async function loadData() {
+      const { data, error } = await supabase
+        .from('liguilla_padel')
+        .select('teams, points')
+        .eq('id', ROW_ID)
+        .single();
+      if (error) throw error;
+      return data;
+    }
+
+    async function saveData(teamsData, pointsData) {
+      const { error } = await supabase
+        .from('liguilla_padel')
+        .update({ teams: teamsData, points: pointsData, updated_at: new Date().toISOString() })
+        .eq('id', ROW_ID);
+      if (error) throw error;
+    }
+
     async function fetchState() {
       try {
-        const res = await fetch(API_URL + '?_=' + Date.now());
-        if (!res.ok) throw new Error('Error al cargar');
-        const data = await res.json();
+        const data = await loadData();
         teams = data.teams.map(t => ({ ...t }));
         points = [...data.points];
       } catch (e) {
-        console.error('Error fetching:', e);
+        console.error('Error loading:', e);
         throw e;
       }
     }
@@ -108,20 +116,10 @@
       if (saving) return;
       saving = true;
       try {
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ teams, points }),
-        });
-        if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.error || 'Error al guardar');
-        }
-        return true;
+        await saveData(teams, points);
       } catch (e) {
         console.error('Error saving:', e);
-        showToast('❌ Error al guardar. Intenta de nuevo.');
-        return false;
+        showToast('❌ Error al guardar');
       } finally {
         saving = false;
       }
@@ -129,15 +127,12 @@
 
     // ===== COMPUTE =====
     function computeStandings() {
-      const stats = teams.map((t, i) => ({
-        index: i, name: t.name, points: 0, played: 0,
-      }));
+      const stats = teams.map((t, i) => ({ index: i, name: t.name, points: 0, played: 0 }));
       points.forEach((winner, mi) => {
-        if (winner === null || winner === undefined) return;
-        const [a, b] = MATCHUPS[mi];
-        stats[a].points++;
-        stats[a].played++;
-        stats[b].played++;
+        if (winner === null) return;
+        stats[MATCHUPS[mi][0]].points++;
+        stats[MATCHUPS[mi][0]].played++;
+        stats[MATCHUPS[mi][1]].played++;
       });
       return stats.sort((a, b) => b.points - a.points || a.index - b.index);
     }
@@ -155,7 +150,6 @@
       const el = document.getElementById('standings');
       const standings = computeStandings();
       const maxPts = standings[0]?.points || 1;
-
       let html = '';
       standings.forEach((t, i) => {
         const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
@@ -167,9 +161,9 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between">
                 <span contenteditable="true" data-team="${t.index}"
-                      class="font-semibold text-sm text-slate-800 truncate rounded px-1 -mx-1 hover:bg-slate-100 focus:bg-slate-100 focus:text-slate-900 transition-colors cursor-text"
-                      onblur="renameTeam(this, ${t.index})"
-                      onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${escapeHtml(t.name)}</span>
+                      class="font-semibold text-sm text-slate-800 truncate rounded px-1 -mx-1 hover:bg-slate-100 focus:bg-slate-100 cursor-text"
+                      onblur="rename(this, ${t.index})"
+                      onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(t.name)}</span>
                 <div class="flex items-center gap-2">
                   <span class="text-xs text-slate-400">${t.played} p.</span>
                   <span class="font-bold text-lg text-emerald-600 w-6 text-right">${t.points}</span>
@@ -187,27 +181,23 @@
     function renderMatches() {
       const el = document.getElementById('matchesGrid');
       let html = '';
-
       MATCHUPS.forEach(([a, b], mi) => {
         const winner = points[mi];
-        const nameA = teams[a]?.name || '???';
-        const nameB = teams[b]?.name || '???';
-        const resolved = winner !== null && winner !== undefined;
-
+        const resolved = winner !== null;
         html += `
           <div class="bg-white border ${resolved ? 'border-emerald-200' : 'border-slate-200'} rounded-xl p-3 animate-fade-slide" style="animation-delay:${mi * 0.04}s">
             <div class="flex items-center justify-between gap-2">
-              <button onclick="togglePoint(${mi}, ${a})"
+              <button onclick="toggle(${mi}, ${a})"
                       class="btn-point flex-1 flex items-center gap-2 px-3 py-3 rounded-xl text-sm font-medium text-left
-                      ${winner === a ? 'bg-emerald-500 text-white shadow-md shadow-emerald-200' : (winner === null ? 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100' : 'bg-slate-100 text-slate-400 border border-slate-200')}">
+                      ${winner === a ? 'bg-emerald-500 text-white shadow-md' : (winner === null ? 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100' : 'bg-slate-100 text-slate-400 border border-slate-200')}">
                 <span class="text-lg">${winner === a ? '✅' : ''}</span>
-                <span class="${winner === a ? 'font-bold' : ''}">${escapeHtml(nameA)}</span>
+                <span class="${winner === a ? 'font-bold' : ''}">${esc(teams[a]?.name || '???')}</span>
               </button>
               <span class="text-xs text-slate-300 font-medium shrink-0">VS</span>
-              <button onclick="togglePoint(${mi}, ${b})"
+              <button onclick="toggle(${mi}, ${b})"
                       class="btn-point flex-1 flex items-center justify-end gap-2 px-3 py-3 rounded-xl text-sm font-medium text-right
-                      ${winner === b ? 'bg-emerald-500 text-white shadow-md shadow-emerald-200' : (winner === null ? 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100' : 'bg-slate-100 text-slate-400 border border-slate-200')}">
-                <span class="${winner === b ? 'font-bold' : ''}">${escapeHtml(nameB)}</span>
+                      ${winner === b ? 'bg-emerald-500 text-white shadow-md' : (winner === null ? 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100' : 'bg-slate-100 text-slate-400 border border-slate-200')}">
+                <span class="${winner === b ? 'font-bold' : ''}">${esc(teams[b]?.name || '???')}</span>
                 <span class="text-lg">${winner === b ? '✅' : ''}</span>
               </button>
             </div>
@@ -217,99 +207,83 @@
     }
 
     // ===== ACTIONS =====
-    async function togglePoint(matchIndex, teamIndex) {
+    async function toggle(mi, ti) {
       if (saving) return;
-      const current = points[matchIndex];
-
-      if (current === teamIndex) {
-        points[matchIndex] = null;
-        showToast('✖️ Partido anulado');
+      if (points[mi] === ti) {
+        points[mi] = null;
+        showToast('✖️ Anulado');
       } else {
-        points[matchIndex] = teamIndex;
-        showToast(`✅ ${teams[teamIndex].name} +1 punto`);
+        points[mi] = ti;
+        showToast(`✅ ${teams[ti].name} +1`);
       }
-
       render();
       await saveState();
     }
 
-    async function renameTeam(el, index) {
-      const newName = el.textContent.trim();
-      if (newName.length === 0) {
-        el.textContent = teams[index].name;
-        return;
-      }
-      if (newName !== teams[index].name) {
-        teams[index].name = newName;
+    async function rename(el, idx) {
+      const name = el.textContent.trim();
+      if (!name) { el.textContent = teams[idx].name; return; }
+      if (name !== teams[idx].name) {
+        teams[idx].name = name;
         await saveState();
         render();
       }
     }
 
     function toggleTheme() {
-      const body = document.body;
-      const icon = document.getElementById('themeIcon');
-      const isDark = body.classList.contains('dark');
-      if (isDark) {
-        body.classList.remove('dark');
-        icon.textContent = '🌙';
-      } else {
-        body.classList.add('dark');
-        icon.textContent = '☀️';
-      }
+      document.body.classList.toggle('dark');
+      document.getElementById('themeIcon').textContent =
+        document.body.classList.contains('dark') ? '☀️' : '🌙';
     }
 
     async function resetAll() {
       if (saving) return;
-      if (!confirm('¿Reiniciar toda la liguilla? Se borrarán todos los resultados.')) return;
-      points = [null, null, null, null, null, null];
+      if (!confirm('¿Reiniciar toda la liguilla?')) return;
+      points = [null,null,null,null,null,null];
       render();
       showToast('🔄 Reiniciado');
       await saveState();
     }
 
     // ===== TOAST =====
-    let toastTimer = null;
-    function showToast(msg) {
+    let tt = null;
+    function showToast(m) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('opacity-0', 'pointer-events-none');
-      el.classList.add('opacity-100');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
+      el.textContent = m;
+      el.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-medium shadow-lg opacity-100 transition-all duration-300';
+      clearTimeout(tt);
+      tt = setTimeout(() => {
         el.classList.remove('opacity-100');
         el.classList.add('opacity-0', 'pointer-events-none');
       }, 1800);
     }
 
-    // ===== HELPERS =====
-    function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
+    function esc(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
     }
 
-    // ===== POLLING =====
-    // Cada 5 segundos comprobamos si hay cambios remotos
-    let lastPoll = 0;
-    async function poll() {
-      if (saving) return;
-      try {
-        const res = await fetch(API_URL + '?_=' + Date.now());
-        if (!res.ok) return;
-        const data = await res.json();
-        const localPoints = JSON.stringify(points);
-        const remotePoints = JSON.stringify(data.points);
-        const localTeams = JSON.stringify(teams);
-        const remoteTeams = JSON.stringify(data.teams);
-        if (localPoints !== remotePoints || localTeams !== remoteTeams) {
-          teams = data.teams.map(t => ({ ...t }));
-          points = [...data.points];
-          render();
-          showToast('🔄 Actualizado');
+    // ===== SUPABASE REALTIME =====
+    // Escuchar cambios en tiempo real
+    const channel = supabase
+      .channel('liguilla-changes')
+      .on('postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'liguilla_padel', filter: `id=eq.${ROW_ID}` },
+        (payload) => {
+          const newPoints = payload.new.points;
+          const newTeams = payload.new.teams;
+          const oldP = JSON.stringify(points);
+          const newP = JSON.stringify(newPoints);
+          if (oldP !== newP || JSON.stringify(teams) !== JSON.stringify(newTeams)) {
+            points = [...newPoints];
+            teams = newTeams.map(t => ({ ...t }));
+            render();
+            if (!saving) showToast('🔄 Actualizado');
+          }
         }
-      } catch (_) {}
-    }
+      )
+      .subscribe();
 
     // ===== INIT =====
     async function init() {
@@ -318,19 +292,15 @@
       } catch (e) {
         document.getElementById('loadingMsg').innerHTML = `
           <p class="text-red-400 text-lg">❌</p>
-          <p class="text-slate-400 text-sm mt-2">No se pudo conectar con el servidor</p>
-          <button onclick="init()" class="mt-4 px-4 py-2 rounded-xl bg-emerald-500 text-white text-sm font-medium">Reintentar</button>
-        `;
+          <p class="text-slate-400 text-sm mt-2">No se pudo cargar</p>
+          <button onclick="init()" class="mt-4 px-4 py-2 rounded-xl bg-emerald-500 text-white text-sm font-medium">Reintentar</button>`;
         return;
       }
       loading = false;
       render();
-      // Iniciar polling
-      setInterval(poll, 5000);
     }
 
-    // Dark mode por sistema
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
       document.body.classList.add('dark');
       document.getElementById('themeIcon').textContent = '☀️';
     }
