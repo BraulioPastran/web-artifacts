@@ -2,405 +2,324 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🏓 Liguilla Pádel · Grupo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>🏓 Liguilla Pádel</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-    body { font-family: 'Inter', sans-serif; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    body { font-family: 'Inter', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    input, button, [contenteditable] { -webkit-tap-highlight-color: transparent; }
+    [contenteditable]:focus { outline: none; }
+    .match-grid { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
+    @media (min-width: 640px) { .match-grid { grid-template-columns: 1fr 1fr; } }
+    .btn-point { transition: all 0.15s ease; user-select: none; -webkit-user-select: none; }
+    .btn-point:active { transform: scale(0.92); }
+    .pulse { animation: pulse 0.3s ease; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1); } }
+    @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-slide { animation: fadeSlideUp 0.25s ease both; }
+    .mode-toggle { transition: all 0.2s ease; }
+    .mode-toggle:active { transform: scale(0.95); }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen antialiased flex flex-col">
+<body class="bg-white text-slate-900 min-h-screen antialiased flex flex-col transition-colors duration-300">
 
   <!-- Header -->
-  <header class="border-b border-slate-800 bg-slate-900/60 backdrop-blur sticky top-0 z-20">
-    <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
+  <header class="border-b border-slate-200 bg-white/80 backdrop-blur-md sticky top-0 z-20">
+    <div class="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
         <span class="text-2xl">🏓</span>
         <div>
-          <h1 class="font-bold text-base tracking-tight text-white">Liguilla Pádel</h1>
-          <p class="text-xs text-slate-400">Panel · 4 parejas</p>
+          <h1 class="font-bold text-lg tracking-tight text-slate-900">Liguilla Pádel</h1>
+          <p class="text-xs text-slate-400">4 parejas · todos contra todos</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="toggleMode()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium border border-slate-700 transition flex items-center gap-1.5">
-          <span id="modeLabel">⚔️ Ver enfrentamientos</span>
+        <button onclick="toggleTheme()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition" title="Modo oscuro/claro">
+          <span id="themeIcon">🌙</span>
         </button>
-        <button onclick="resetAll()" class="px-3 py-1.5 rounded-lg bg-red-900/30 hover:bg-red-800/40 text-red-400 text-xs font-medium border border-red-800/30 transition">
-          🗑️ Reiniciar
+        <button onclick="resetAll()" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-500 text-xs font-medium border border-red-200 transition">
+          🗑️
         </button>
       </div>
     </div>
   </header>
 
-  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-6">
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-5 space-y-5">
 
     <!-- Clasificación -->
-    <section class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 shadow-sm">
-      <h2 class="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-4">📊 Clasificación</h2>
-      <div id="standings" class="space-y-2"></div>
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">📊 Clasificación</h2>
+        <button onclick="toggleMode()" class="mode-toggle text-xs text-emerald-600 font-medium px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition">
+          <span id="modeLabel">⚔️ Enfrentamientos</span>
+        </button>
+      </div>
+      <div id="standings" class="space-y-1.5"></div>
     </section>
 
-    <!-- Últimos resultados -->
-    <section class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 shadow-sm">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-sm font-semibold text-slate-300 uppercase tracking-wider">🎾 Últimos resultados</h2>
-        <span id="matchCount" class="text-xs text-slate-500"></span>
-      </div>
-      <div id="matches" class="space-y-2"></div>
-      <div id="noMatches" class="text-center py-8 text-slate-500 text-sm hidden">
-        Todavía no hay partidos registrados.<br>
-        ¡Añade el primero!
-      </div>
+    <!-- Tabla de partidos -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+      <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">🎾 Partidos</h2>
+      <div id="matchesGrid" class="match-grid"></div>
     </section>
-
-    <!-- Botón fijo añadir partido -->
-    <div class="fixed bottom-6 right-6 z-30">
-      <button onclick="openAddMatch()" class="w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white shadow-lg shadow-emerald-500/30 flex items-center justify-center text-2xl font-bold transition active:scale-95">
-        +
-      </button>
-    </div>
 
   </main>
 
-  <!-- Modal Añadir Partido -->
-  <div id="addModal" class="fixed inset-0 bg-black/70 z-50 hidden items-end sm:items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl animate-slide-up">
-      <div class="flex items-center justify-between mb-5">
-        <h3 class="text-lg font-bold text-white">Añadir resultado</h3>
-        <button onclick="closeAddMatch()" class="text-slate-400 hover:text-white text-xl">&times;</button>
-      </div>
-
-      <div class="space-y-4">
-        <!-- Pareja Local -->
-        <div>
-          <label class="text-xs text-slate-400 uppercase tracking-wider font-medium block mb-1.5">Pareja 1</label>
-          <select id="teamA" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
-            <option value="">Selecciona pareja...</option>
-          </select>
-        </div>
-
-        <!-- Marcador -->
-        <div class="flex items-center gap-3">
-          <input type="number" id="scoreA" min="0" max="99" placeholder="0" class="w-20 text-center bg-slate-800 border border-slate-700 rounded-xl px-3 py-3 text-lg font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
-          <span class="text-slate-400 text-sm font-medium">vs</span>
-          <input type="number" id="scoreB" min="0" max="99" placeholder="0" class="w-20 text-center bg-slate-800 border border-slate-700 rounded-xl px-3 py-3 text-lg font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
-        </div>
-
-        <!-- Pareja Visitante -->
-        <div>
-          <label class="text-xs text-slate-400 uppercase tracking-wider font-medium block mb-1.5">Pareja 2</label>
-          <select id="teamB" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
-            <option value="">Selecciona pareja...</option>
-          </select>
-        </div>
-
-        <!-- Comentario (opcional) -->
-        <div>
-          <label class="text-xs text-slate-400 uppercase tracking-wider font-medium block mb-1.5">Comentario <span class="text-slate-500 font-normal lowercase">(opcional)</span></label>
-          <input type="text" id="comment" placeholder="Ej: Remontada épica" maxlength="80" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder-slate-500">
-        </div>
-
-        <button onclick="addMatch()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-semibold text-sm transition active:scale-[0.98]">
-          ✅ Registrar partido
-        </button>
-      </div>
-    </div>
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-medium shadow-lg opacity-0 transition-all duration-300 pointer-events-none" style="transform: translate(-50%, 0);">
   </div>
 
-  <style>
-    @keyframes slide-up {
-      from { opacity: 0; transform: translateY(24px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-slide-up { animation: slide-up 0.25s ease-out; }
-
-    select option { background: #1e293b; color: #f1f5f9; }
-
-    /* Scrollbar */
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-  </style>
-
   <script>
-    // ===== CONFIG =====
-    const TEAMS = [
-      { id: '1', name: 'Pareja 1', members: 'Miguel & Ana' },
-      { id: '2', name: 'Pareja 2', members: 'Carlos & Laura' },
-      { id: '3', name: 'Pareja 3', members: 'Javi & Marta' },
-      { id: '4', name: 'Pareja 4', members: 'Pablo & Elena' },
+    // ===== CONSTANTES =====
+    const MATCHUPS = [
+      [0, 1], [0, 2], [0, 3],
+      [1, 2], [1, 3], [2, 3]
     ];
 
-    const STORAGE_KEY = 'liguilla-padel-data';
+    const STORAGE_KEY = 'liguilla-padel-v2';
+    const TEAMS_KEY = 'liguilla-padel-teams';
+
+    const DEFAULT_TEAMS = [
+      { name: 'Pareja 1' },
+      { name: 'Pareja 2' },
+      { name: 'Pareja 3' },
+      { name: 'Pareja 4' },
+    ];
 
     // ===== STATE =====
-    let state = loadState();
-    let viewMode = 'standings'; // 'standings' | 'head2head'
+    let teams = loadTeams();
+    let points = loadPoints(); // points[matchIndex] = winnerTeamIndex | null
 
-    function defaultState() {
-      return { matches: [] };
+    function defaultPoints() { return new Array(6).fill(null); }
+
+    function loadTeams() {
+      try {
+        const raw = localStorage.getItem(TEAMS_KEY);
+        if (raw) { const p = JSON.parse(raw); if (Array.isArray(p) && p.length === 4) return p; }
+      } catch (_) {}
+      return DEFAULT_TEAMS.map(t => ({ ...t }));
     }
 
-    function loadState() {
+    function saveTeams() { localStorage.setItem(TEAMS_KEY, JSON.stringify(teams)); }
+
+    function loadPoints() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          // ensure matches array
-          if (Array.isArray(parsed.matches)) return parsed;
-        }
+        if (raw) { const p = JSON.parse(raw); if (Array.isArray(p) && p.length === 6) return p; }
       } catch (_) {}
-      return defaultState();
+      return defaultPoints();
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
+    function savePoints() { localStorage.setItem(STORAGE_KEY, JSON.stringify(points)); }
 
     // ===== COMPUTE =====
     function computeStandings() {
-      const pts = {};
-      TEAMS.forEach(t => { pts[t.id] = { ...t, wins: 0, losses: 0, played: 0, points: 0 }; });
+      const stats = teams.map((t, i) => ({
+        index: i,
+        name: t.name,
+        points: 0,
+        played: 0,
+      }));
 
-      state.matches.forEach(m => {
-        if (m.scoreA === m.scoreB) return; // shouldn't happen but guard
-        const winner = m.scoreA > m.scoreB ? m.teamA : m.teamB;
-        const loser  = m.scoreA > m.scoreB ? m.teamB : m.teamA;
-        if (pts[winner]) { pts[winner].wins++; pts[winner].played++; pts[winner].points++; }
-        if (pts[loser])  { pts[loser].losses++; pts[loser].played++; }
+      points.forEach((winner, mi) => {
+        if (winner === null || winner === undefined) return;
+        const [a, b] = MATCHUPS[mi];
+        stats[a].points++;
+        stats[a].played++;
+        stats[b].played++;
       });
 
-      return Object.values(pts).sort((a, b) => b.points - a.points || b.wins - a.wins);
-    }
-
-    function computeHead2Head() {
-      const results = {};
-      TEAMS.forEach(t => { results[t.id] = {}; TEAMS.forEach(t2 => { if (t.id !== t2.id) results[t.id][t2.id] = { wins: 0, total: 0 }; }); });
-
-      state.matches.forEach(m => {
-        const w = m.scoreA > m.scoreB ? m.teamA : m.teamB;
-        const l = m.scoreA > m.scoreB ? m.teamB : m.teamA;
-        if (results[w] && results[w][l] !== undefined) { results[w][l].wins++; results[w][l].total++; }
-        if (results[l] && results[l][w] !== undefined) { results[l][w].total++; }
-      });
-
-      return results;
+      // Sort: points desc, then by index for stable order
+      return stats.sort((a, b) => b.points - a.points || a.index - b.index);
     }
 
     // ===== RENDER =====
     function render() {
       renderStandings();
       renderMatches();
-      renderSelects();
     }
 
     function renderStandings() {
       const el = document.getElementById('standings');
       const standings = computeStandings();
-      const h2h = computeHead2Head();
 
-      if (viewMode === 'head2head') {
-        // Enfrentamientos directos
-        let html = '';
-        TEAMS.forEach((t, i) => {
-          html += `<div class="text-xs text-slate-400 font-medium mt-${i > 0 ? '4' : '0'} mb-2">${t.name} · ${t.members}</div>`;
-          TEAMS.forEach((t2, j) => {
-            if (t.id >= t2.id) return;
-            const r = h2h[t.id]?.[t2.id];
-            if (!r) { html += `<div class="text-xs text-slate-600 pl-3 mb-1">vs ${t2.name}: aún no se han enfrentado</div>`; return; }
-            const barW = r.total > 0 ? Math.round((r.wins / r.total) * 100) : 0;
-            html += `<div class="text-xs text-slate-300 pl-3 mb-1 flex items-center gap-2">
-              <span>vs ${t2.name}:</span>
-              <span class="font-semibold text-emerald-400">${r.wins}V</span>
-              <span class="text-slate-500">/ ${r.total - r.wins}D</span>
-              <span class="text-slate-600">(${r.total} p.)</span>
-            </div>`;
-          });
-        });
-        el.innerHTML = html || '<div class="text-slate-500 text-sm">Sin datos aún.</div>';
-        document.getElementById('modeLabel').textContent = '📊 Ver clasificación';
-        return;
-      }
-
-      // Clasificación normal
       let html = '';
       standings.forEach((t, i) => {
-        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
-        const barW = standings.length > 0 && standings[0].points > 0 ? Math.round((t.points / standings[0].points) * 100) : 0;
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+        const maxPts = standings[0].points || 1;
+        const barW = Math.round((t.points / maxPts) * 100);
+        const isFirst = i === 0;
         html += `
-          <div class="flex items-center gap-3 px-2 py-2.5 rounded-xl ${i === 0 ? 'bg-emerald-500/5 border border-emerald-500/20' : 'bg-slate-800/30'}">
-            <span class="text-lg w-8 text-center shrink-0">${medal}</span>
+          <div class="flex items-center gap-2 px-3 py-2.5 rounded-xl ${isFirst ? 'bg-amber-50 border border-amber-200' : 'bg-slate-50 border border-slate-100'}">
+            <span class="text-base w-6 text-center shrink-0">${medal}</span>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between">
-                <span class="font-semibold text-sm text-white truncate">${t.name}</span>
-                <span class="font-bold text-lg text-emerald-400 ml-2">${t.points}</span>
+                <span contenteditable="true" data-team="${t.index}"
+                      class="font-semibold text-sm text-slate-800 truncate rounded px-1 -mx-1 hover:bg-slate-100 focus:bg-slate-100 focus:text-slate-900 transition-colors cursor-text"
+                      onblur="renameTeam(this, ${t.index})"
+                      onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${escapeHtml(t.name)}</span>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-slate-400">${t.played} p.</span>
+                  <span class="font-bold text-lg text-emerald-600 w-6 text-right">${t.points}</span>
+                </div>
               </div>
-              <div class="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
-                <span>${t.played} p.</span>
-                <span class="text-emerald-400/70">${t.wins}V</span>
-                <span class="text-red-400/70">${t.losses}D</span>
-              </div>
-              <div class="mt-1 h-1.5 bg-slate-700 rounded-full overflow-hidden">
-                <div class="h-full bg-emerald-500 rounded-full transition-all" style="width:${Math.max(barW, 4)}%"></div>
-              </div>
-            </div>
-          </div>
-        `;
-      });
-      el.innerHTML = html;
-      document.getElementById('modeLabel').textContent = '⚔️ Ver enfrentamientos';
-    }
-
-    function renderMatches() {
-      const el = document.getElementById('matches');
-      const no = document.getElementById('noMatches');
-
-      if (state.matches.length === 0) {
-        el.innerHTML = '';
-        no.classList.remove('hidden');
-        document.getElementById('matchCount').textContent = '';
-        return;
-      }
-
-      no.classList.add('hidden');
-      document.getElementById('matchCount').textContent = `${state.matches.length} partido${state.matches.length !== 1 ? 's' : ''}`;
-
-      // Mostrar últimos 20, más recientes primero
-      const recent = [...state.matches].reverse().slice(0, 20);
-
-      let html = '';
-      recent.forEach(m => {
-        const teamAName = TEAMS.find(t => t.id === m.teamA)?.name || '???';
-        const teamBName = TEAMS.find(t => t.id === m.teamB)?.name || '???';
-        const winnerId = m.scoreA > m.scoreB ? m.teamA : m.teamB;
-        const isWinnerFirst = m.teamA === winnerId;
-        html += `
-          <div class="flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-800/30 border border-slate-700/40">
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between text-sm">
-                <span class="${isWinnerFirst ? 'font-bold text-white' : 'text-slate-400'}">${teamAName}</span>
-                <span class="font-bold text-lg px-3 text-white">${m.scoreA} - ${m.scoreB}</span>
-                <span class="${!isWinnerFirst ? 'font-bold text-white' : 'text-slate-400'}">${teamBName}</span>
-              </div>
-              ${m.comment ? `<div class="text-xs text-slate-500 mt-1 italic">“${escapeHtml(m.comment)}”</div>` : ''}
-              <div class="text-xs text-slate-600 mt-0.5 flex items-center gap-2">
-                <span>🏆 ${TEAMS.find(t => t.id === winnerId)?.name || '???'}</span>
-                <span>·</span>
-                <span>${formatTime(m.timestamp)}</span>
+              <div class="mt-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500 rounded-full transition-all" style="width:${Math.max(barW, 3)}%"></div>
               </div>
             </div>
-            <button onclick="deleteMatch('${m.id}')" class="text-slate-600 hover:text-red-400 transition p-1" title="Eliminar">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-            </button>
           </div>`;
       });
       el.innerHTML = html;
     }
 
-    function renderSelects() {
-      const selA = document.getElementById('teamA');
-      const selB = document.getElementById('teamB');
-      [selA, selB].forEach(sel => {
-        const current = sel.value;
-        sel.innerHTML = '<option value="">Selecciona pareja...</option>';
-        TEAMS.forEach(t => {
-          const opt = document.createElement('option');
-          opt.value = t.id;
-          opt.textContent = `${t.name} (${t.members})`;
-          sel.appendChild(opt);
-        });
-        if (current) sel.value = current;
+    function renderMatches() {
+      const el = document.getElementById('matchesGrid');
+      let html = '';
+
+      MATCHUPS.forEach(([a, b], mi) => {
+        const winner = points[mi];
+        const nameA = teams[a].name;
+        const nameB = teams[b].name;
+        const resolved = winner !== null && winner !== undefined;
+
+        html += `
+          <div class="bg-white border ${resolved ? 'border-emerald-200' : 'border-slate-200'} rounded-xl p-3 animate-fade-slide" style="animation-delay:${mi * 0.04}s">
+            <div class="flex items-center justify-between gap-2">
+              <!-- Team A -->
+              <button onclick="togglePoint(${mi}, ${a})"
+                      class="btn-point flex-1 flex items-center gap-2 px-3 py-3 rounded-xl text-sm font-medium text-left
+                      ${winner === a ? 'bg-emerald-500 text-white shadow-md shadow-emerald-200' : (winner === null ? 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100' : 'bg-slate-100 text-slate-400 border border-slate-200')}">
+                <span class="text-lg">${winner === a ? '✅' : ''}</span>
+                <span class="${winner === a ? 'font-bold' : ''}">${escapeHtml(nameA)}</span>
+              </button>
+
+              <!-- vs -->
+              <span class="text-xs text-slate-300 font-medium shrink-0">VS</span>
+
+              <!-- Team B -->
+              <button onclick="togglePoint(${mi}, ${b})"
+                      class="btn-point flex-1 flex items-center justify-end gap-2 px-3 py-3 rounded-xl text-sm font-medium text-right
+                      ${winner === b ? 'bg-emerald-500 text-white shadow-md shadow-emerald-200' : (winner === null ? 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100' : 'bg-slate-100 text-slate-400 border border-slate-200')}">
+                <span class="${winner === b ? 'font-bold' : ''}">${escapeHtml(nameB)}</span>
+                <span class="text-lg">${winner === b ? '✅' : ''}</span>
+              </button>
+            </div>
+          </div>`;
       });
+
+      el.innerHTML = html;
     }
 
     // ===== ACTIONS =====
-    function openAddMatch() {
-      document.getElementById('addModal').classList.remove('hidden');
-      document.getElementById('addModal').classList.add('flex');
-      // Reset fields
-      document.getElementById('teamA').value = '';
-      document.getElementById('teamB').value = '';
-      document.getElementById('scoreA').value = '';
-      document.getElementById('scoreB').value = '';
-      document.getElementById('comment').value = '';
-    }
+    function togglePoint(matchIndex, teamIndex) {
+      const current = points[matchIndex];
 
-    function closeAddMatch() {
-      document.getElementById('addModal').classList.add('hidden');
-      document.getElementById('addModal').classList.remove('flex');
-    }
+      if (current === teamIndex) {
+        // Anular: ya está marcado, lo quitamos
+        points[matchIndex] = null;
+        showToast('✖️ Partido anulado');
+      } else {
+        // Marcar este equipo como ganador
+        points[matchIndex] = teamIndex;
+        showToast(`✅ ${teams[teamIndex].name} +1 punto`);
+      }
 
-    function addMatch() {
-      const teamA = document.getElementById('teamA').value;
-      const teamB = document.getElementById('teamB').value;
-      const scoreA = parseInt(document.getElementById('scoreA').value);
-      const scoreB = parseInt(document.getElementById('scoreB').value);
-      const comment = document.getElementById('comment').value.trim();
-
-      // Validaciones
-      if (!teamA || !teamB) { alert('Selecciona ambas parejas.'); return; }
-      if (teamA === teamB) { alert('No pueden jugar contra sí mismas.'); return; }
-      if (isNaN(scoreA) || isNaN(scoreB)) { alert('Introduce los marcadores.'); return; }
-      if (scoreA === scoreB) { alert('No puede haber empate en pádel.'); return; }
-
-      const match = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        teamA,
-        teamB,
-        scoreA,
-        scoreB,
-        comment: comment || null,
-        timestamp: Date.now(),
-        addedBy: 'anónimo',
-      };
-
-      state.matches.push(match);
-      saveState();
-      render();
-      closeAddMatch();
-    }
-
-    function deleteMatch(id) {
-      if (!confirm('¿Eliminar este partido?')) return;
-      state.matches = state.matches.filter(m => m.id !== id);
-      saveState();
+      savePoints();
       render();
     }
 
-    function toggleMode() {
-      viewMode = viewMode === 'standings' ? 'head2head' : 'standings';
-      renderStandings();
+    function renameTeam(el, index) {
+      const newName = el.textContent.trim();
+      if (newName.length === 0) {
+        el.textContent = teams[index].name;
+        return;
+      }
+      if (newName !== teams[index].name) {
+        teams[index].name = newName;
+        saveTeams();
+        renderMatches(); // re-render matches to reflect new names
+      }
+    }
+
+    function toggleTheme() {
+      const body = document.body;
+      const icon = document.getElementById('themeIcon');
+      const isDark = body.classList.toggle('dark');
+      if (isDark) {
+        body.classList.remove('bg-white', 'text-slate-900');
+        body.classList.add('bg-slate-950', 'text-slate-100');
+        icon.textContent = '☀️';
+        applyDarkTheme(true);
+      } else {
+        body.classList.remove('bg-slate-950', 'text-slate-100');
+        body.classList.add('bg-white', 'text-slate-900');
+        icon.textContent = '🌙';
+        applyDarkTheme(false);
+      }
+    }
+
+    function applyDarkTheme(isDark) {
+      // We handle dynamic elements via CSS class on body
+      // Static selectors are updated via re-render when toggle happens
+      // For sections, we need to update their class
+      document.querySelectorAll('section, header, .bg-white, .border-slate-200, .bg-slate-50, .bg-amber-50, .border-amber-200, .border-slate-100, .bg-slate-100, .bg-red-50, .border-red-200, .bg-emerald-50, .border-emerald-200')
+        .forEach(el => {
+          // These will be re-rendered naturally on next interaction
+        });
+      // Force re-render to apply proper colors
+      render();
     }
 
     function resetAll() {
-      if (!confirm('¿Reiniciar toda la liguilla? Se borrarán todos los partidos.')) return;
-      state = defaultState();
-      saveState();
+      if (!confirm('¿Reiniciar toda la liguilla? Se borrarán todos los resultados.')) return;
+      points = defaultPoints();
+      savePoints();
+      showToast('🔄 Liguilla reiniciada');
       render();
     }
 
-    // ===== HELPERS =====
-    function formatTime(ts) {
-      const d = new Date(ts);
-      const now = new Date();
-      const opts = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
-      return d.toLocaleDateString('es-ES', opts);
+    // ===== TOAST =====
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0', 'pointer-events-none');
+      }, 1800);
     }
 
+    // ===== HELPERS =====
     function escapeHtml(str) {
       const div = document.createElement('div');
       div.textContent = str;
       return div.innerHTML;
     }
 
-    // Click fuera del modal para cerrar
-    document.getElementById('addModal').addEventListener('click', function(e) {
-      if (e.target === this) closeAddMatch();
-    });
+    // ===== AUTO-THEME =====
+    // Detect system preference
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      document.body.classList.remove('bg-white', 'text-slate-900');
+      document.body.classList.add('bg-slate-950', 'text-slate-100');
+      document.getElementById('themeIcon').textContent = '☀️';
+      // Re-render with dark classes will happen at init
+    }
 
     // ===== INIT =====
     render();
+
+    // Listen for changes from other tabs
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY || e.key === TEAMS_KEY) {
+        teams = loadTeams();
+        points = loadPoints();
+        render();
+      }
+    });
   </script>
 
 </body>
