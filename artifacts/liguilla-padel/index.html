@@ -1,378 +1,288 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>🏓 Liguilla Pádel</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-    * { -webkit-tap-highlight-color: transparent; }
-    body { font-family: 'Inter', -apple-system, sans-serif; }
-    [contenteditable]:focus { outline: none; background: #e2e8f0; border-radius: 4px; }
-    .btn-winner { transition: all 0.12s ease; }
-    .btn-winner:active:not(:disabled) { transform: scale(0.93); }
-    .btn-winner:disabled { opacity: 0.5; cursor: not-allowed; }
-    @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
-    .fi { animation: fadeIn 0.2s ease both; }
-    .toast { transition: all 0.25s ease; }
-    @media(max-width:480px){ .match-card { padding: 0.5rem; } .match-btn { padding: 0.6rem 0.5rem; font-size: 0.8125rem; } }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liguilla de pádel</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎾</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2fa;--card:#fff;--ink:#0f1f42;--mute:#5b6884;--line:#dbe2f0;--court:#1656d6;--ball:#d6f432;color-scheme:light}
+:root[data-theme=dark]{--bg:#0a1228;--card:#131e3c;--ink:#eef2ff;--mute:#9aa8c9;--line:#27355c;--court:#1c5bd0;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font:16px/1.4 Barlow,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:540px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:'Barlow Condensed',system-ui,sans-serif}
+h1{font-size:2.3rem;line-height:1}
+h2{font-size:1.45rem}
+h3{font-size:1.05rem;color:var(--mute);margin:14px 0 6px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{cursor:wait}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mute{color:var(--mute);font-size:.9rem}
+.btn{padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600}
+.primary{background:var(--court);border-color:var(--court);color:#fff}
+.bar{height:8px;border-radius:9px;background:var(--line);margin:14px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--court);transition:width .3s}
+section{margin-top:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:8px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{font-size:.8rem;font-weight:500;color:var(--mute);padding:8px 6px}
+td{padding:11px 6px;border-top:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}
+th:nth-child(2),td:nth-child(2){text-align:left;width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+th:first-child,td:first-child{padding-left:12px}
+th:last-child,td:last-child{padding-right:14px}
+td:last-child{font:700 1.5rem 'Barlow Condensed',sans-serif}
+tr.lead td{background:var(--ball);color:#17230a}
+.court{display:grid;grid-template-columns:1fr 1fr;background:var(--court);border:3px solid var(--court);border-radius:14px;gap:3px;margin-bottom:8px;position:relative}
+.court::after{content:"";position:absolute;top:0;bottom:0;left:50%;border-left:3px dashed #fff;pointer-events:none}
+.side{min-width:0;min-height:76px;padding:10px 12px;color:#fff;font-weight:600;overflow-wrap:anywhere;border-radius:9px}
+.side small{display:block;font-weight:400;font-size:.78rem;opacity:.85;min-height:1.2em}
+.side.win{background:var(--ball);color:#17230a}
+.side.lose{opacity:.5}
+#champ{margin-top:14px;padding:14px;border-radius:14px;background:var(--ball);color:#17230a;font:700 1.35rem 'Barlow Condensed',sans-serif;text-align:center}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:510px;margin:auto;padding:12px 16px;border-radius:12px;background:#08101f;color:#fff}
+#toast button{color:var(--ball);font-weight:600}
+dialog{margin:auto;width:min(92vw,400px);padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+input{width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+label{display:block;margin-top:10px;font-size:.9rem;color:var(--mute)}
+input{color:var(--ink)}
+[hidden]{display:none!important}
+</style>
 </head>
-<body class="bg-gray-50 text-gray-900 min-h-screen flex flex-col">
-
-  <!-- Header -->
-  <header class="border-b border-gray-200 bg-white/90 backdrop-blur-md sticky top-0 z-20 shadow-xs">
-    <div class="max-w-xl mx-auto px-4 h-14 flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="text-xl">🏓</span>
-        <div>
-          <h1 class="font-bold text-base">Liguilla Pádel</h1>
-          <p class="text-[11px] text-gray-400 -mt-0.5">4 parejas · todos contra todos</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <button onclick="toggleTheme()" class="w-8 h-8 rounded-lg hover:bg-gray-100 text-gray-500 flex items-center justify-center text-sm transition" title="Tema">🌙</button>
-        <button onclick="resetAll()" class="px-2.5 py-1.5 rounded-lg hover:bg-red-50 text-red-400 text-xs font-medium transition">🗑️</button>
-      </div>
-    </div>
+<body>
+<main>
+  <header class="row">
+    <div><h1>Liguilla de pádel</h1><p class="mute" id="status" role="status">Cargando…</p></div>
+    <button class="btn" id="theme" aria-label="Cambiar tema">🌓</button>
   </header>
 
-  <!-- Main -->
-  <div class="flex-1 max-w-xl w-full mx-auto px-4 py-4 space-y-4">
+  <div id="app" hidden>
+    <div class="bar"><i id="progress"></i></div>
+    <p class="mute" id="count"></p>
+    <div id="champ" hidden></div>
 
-    <!-- Loader -->
-    <div id="loader" class="text-center py-16">
-      <div class="inline-block w-7 h-7 border-[3px] border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
-      <p class="text-gray-400 text-sm mt-3">Cargando...</p>
-    </div>
+    <section>
+      <div class="row"><h2>Clasificación</h2><button class="btn" id="edit">Editar parejas</button></div>
+      <div class="card"><table>
+        <thead><tr><th>#</th><th>Pareja</th><th title="Jugados">PJ</th><th title="Perdidos">P</th><th title="Ganados, 1 punto cada uno">Pts</th></tr></thead>
+        <tbody id="table"></tbody>
+      </table></div>
+    </section>
 
-    <!-- Content -->
-    <div id="content" class="hidden space-y-4">
-
-      <!-- Clasificación -->
-      <section class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
-        <h2 class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-3">📊 Clasificación</h2>
-        <div id="standings" class="space-y-1"></div>
-      </section>
-
-      <!-- Partidos -->
-      <section class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
-        <h2 class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-3">🎾 Partidos</h2>
-        <div id="matches" class="space-y-2"></div>
-      </section>
-    </div>
+    <section>
+      <h2>Partidos</h2>
+      <p class="mute">Toca la pareja ganadora. Toca otra vez para anular.</p>
+      <div id="matches"></div>
+    </section>
   </div>
+</main>
 
-  <!-- Toast -->
-  <div id="toast" class="toast fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-gray-900 text-white text-sm font-medium px-5 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none"> </div>
+<div id="toast" class="row" role="status" hidden><span></span><button hidden>Deshacer</button></div>
 
-  <script>
-    // ==================== CONFIG ====================
-    const SUPABASE_URL = "https://rzaeteczpfmwrgtinuri.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_In2LVB0IITuI9DigGen4JA_d6D6WSig";
-    const ROW_ID = 0;
-    const MATCHUPS = [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
+<dialog id="dlg">
+  <form method="dialog">
+    <h2>Editar parejas</h2>
+    <div id="fields"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn" value="cancel">Cancelar</button>
+      <button class="btn primary" value="save">Guardar nombres</button>
+    </div>
+    <button type="button" id="reset" class="mute" style="margin-top:18px;color:#e5484d"></button>
+  </form>
+</dialog>
 
-    // ==================== STATE ====================
-    let teams = [{name:'Pareja 1'},{name:'Pareja 2'},{name:'Pareja 3'},{name:'Pareja 4'}];
-    let points = [null,null,null,null,null,null];
-    let saving = false;
-    let connected = false;
+<script>
+const URL_BASE = "https://rzaeteczpfmwrgtinuri.supabase.co";
+const KEY = "sb_publishable_In2LVB0IITuI9DigGen4JA_d6D6WSig";
+const MATCHES = [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
+const ROUNDS = [[0,5],[1,4],[2,3]];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
-    // ==================== SUPABASE REST ====================
-    async function loadAll() {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/liguilla_padel?id=eq.${ROW_ID}&select=teams,points`, {
-        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
-      });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = await r.json();
-      if (!d || !d.length) throw new Error('Vacío');
-      return d[0];
+let state = null, busy = false, version = 0;
+
+async function api(query, options = {}) {
+  const r = await fetch(`${URL_BASE}/rest/v1/liguilla_padel?id=eq.0${query}`, {
+    ...options, cache: 'no-store',
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation' }
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+async function load() {
+  const [row] = await api('&select=teams,points');
+  if (!row) throw new Error('Sin datos');
+  return {
+    row,
+    teams: [0,1,2,3].map(i => row.teams?.[i]?.name || `Pareja ${i+1}`),
+    points: MATCHES.map((_, i) => row.points?.[i] ?? null)
+  };
+}
+
+async function save(change) {
+  if (busy) return false;
+  busy = true; version++; render();
+  try {
+    for (let i = 0; i < 3; i++) {
+      const next = await load();
+      change(next);
+      const same = Object.entries(next.row).map(([k, v]) =>
+        `&${k}=` + (v === null ? 'is.null' : 'eq.' + encodeURIComponent(JSON.stringify(v)))).join('');
+      const rows = await api(same, { method: 'PATCH', body: JSON.stringify({
+        teams: next.teams.map(name => ({ name })), points: next.points
+      })});
+      if (rows.length) { state = next; return true; }
     }
+    throw new Error('No se pudo escribir');
+  } catch (e) {
+    console.error(e);
+    toast(`No se ha guardado (${e.message}). Vuelve a intentarlo.`);
+    return false;
+  } finally { busy = false; render(); }
+}
 
-    async function saveAll(t, p) {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/liguilla_padel?id=eq.${ROW_ID}`, {
-        method: 'PATCH',
-        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teams: t, points: p, updated_at: new Date().toISOString() })
-      });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-    }
-
-    // ==================== REALTIME (WebSocket nativo) ====================
-    let ws = null;
-    let wsReconnectTimer = null;
-    let lastPayload = '';
-
-    function connectRealtime() {
-      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
-
-      const wsUrl = SUPABASE_URL.replace(/^https?/, 'ws') + '/realtime/v1/websocket?apikey=' + SUPABASE_KEY + '&vsn=1.0.0';
-
-      try {
-        ws = new WebSocket(wsUrl);
-      } catch(e) {
-        scheduleReconnect();
-        return;
-      }
-
-      ws.onopen = () => {
-        // Join the channel
-        const joinMsg = {
-          topic: `realtime:public:liguilla_padel`,
-          event: 'phx_join',
-          payload: { config: { broadcast: { ack: false }, presence: { key: '' } } },
-          ref: '1'
-        };
-        ws.send(JSON.stringify(joinMsg));
-        connected = true;
-      };
-
-      ws.onmessage = (event) => {
-        try {
-          const msg = JSON.parse(event.data);
-          // Phoenix heartbeat responses and real data
-          if (msg.event === 'phx_reply') return;
-          if (msg.event === 'heartbeat') return;
-
-          // When we get a data change, reload
-          if (msg.event === 'INSERT' || msg.event === 'UPDATE' || msg.event === 'DELETE') {
-            refreshFromServer();
-          }
-
-          // Also check for presence changes
-          if (msg.payload && msg.type === 'presence_diff') return;
-
-          // Direct postgres_changes payload
-          if (msg.payload && msg.payload.record) {
-            refreshFromServer();
-          }
-        } catch(e) {}
-      };
-
-      ws.onerror = () => {
-        connected = false;
-      };
-
-      ws.onclose = () => {
-        connected = false;
-        ws = null;
-        scheduleReconnect();
-      };
-    }
-
-    function scheduleReconnect() {
-      clearTimeout(wsReconnectTimer);
-      wsReconnectTimer = setTimeout(() => connectRealtime(), 3000);
-    }
-
-    // Heartbeat cada 15s para mantener viva la conexión
-    setInterval(() => {
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: Date.now().toString() }));
-      }
-    }, 15000);
-
-    // ==================== SERVER REFRESH ====================
-    async function refreshFromServer() {
-      try {
-        const data = await loadAll();
-        const newP = JSON.stringify(data.points);
-        const newT = JSON.stringify(data.teams);
-
-        if (newP !== lastPayload || newT !== lastPayloadTeams) {
-          points = [...data.points];
-          teams = data.teams.map(t => ({ ...t }));
-          lastPayload = newP;
-          lastPayloadTeams = newT;
-          render();
-        }
-      } catch(_) {}
-    }
-
-    let lastPayloadTeams = '';
-
-    // ==================== COMPUTE ====================
-    function getTable() {
-      const s = teams.map((t,i) => ({ idx:i, name:t.name, pts:0, pl:0 }));
-      points.forEach((w, mi) => {
-        if (w == null) return;
-        s[MATCHUPS[mi][0]].pts++; s[MATCHUPS[mi][0]].pl++;
-        s[MATCHUPS[mi][1]].pl++;
-      });
-      return s.sort((a,b) => b.pts - a.pts || a.idx - b.idx);
-    }
-
-    // ==================== RENDER ====================
-    function render() {
-      document.getElementById('loader').classList.add('hidden');
-      document.getElementById('content').classList.remove('hidden');
-
-      // Standings
-      const table = getTable();
-      const maxPts = table[0]?.pts || 1;
-      const el = document.getElementById('standings');
-      el.innerHTML = table.map((t,i) => {
-        const m = i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1);
-        const bw = Math.round((t.pts/maxPts)*100);
-        return `<div class="flex items-center gap-2 px-3 py-2 rounded-lg ${i===0?'bg-amber-50 border border-amber-200':'bg-gray-50 border border-gray-100'} fi" style="animation-delay:${i*0.04}s">
-          <span class="text-sm w-5 text-center shrink-0">${m}</span>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center justify-between">
-              <span contenteditable="true" class="font-semibold text-sm text-gray-800 truncate rounded px-0.5 -mx-0.5 hover:bg-gray-100 cursor-text"
-                    onblur="rename(this,${t.idx})" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(t.name)}</span>
-              <div class="flex items-center gap-1.5">
-                <span class="text-[11px] text-gray-400">${t.pl} p.</span>
-                <span class="font-bold text-base text-emerald-600 w-5 text-right">${t.pts}</span>
-              </div>
-            </div>
-            <div class="mt-1 h-1 bg-gray-200 rounded-full overflow-hidden">
-              <div class="h-full bg-emerald-500 rounded-full transition-all" style="width:${Math.max(bw,2)}%"></div>
-            </div>
-          </div>
-        </div>`;
-      }).join('');
-
-      // Matches
-      const ml = document.getElementById('matches');
-      ml.innerHTML = MATCHUPS.map(([a,b], mi) => {
-        const w = points[mi];
-        const r = w !== null;
-        return `<div class="fi" style="animation-delay:${mi*0.04}s">
-          <div class="bg-white border ${r?'border-emerald-200':'border-gray-200'} rounded-xl px-3 py-2.5">
-            <div class="flex items-center gap-1.5">
-              <button onclick="toggle(${mi},${a})"
-                class="btn-winner flex-1 flex items-center gap-1.5 px-2.5 py-2.5 rounded-lg text-sm font-medium text-left
-                ${w===a ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-200' : (w!==null ? 'bg-gray-100 text-gray-300 border border-gray-200 cursor-default' : 'bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100')}">
-                <span class="text-base">${w===a?'✅':''}</span>
-                <span class="${w===a?'font-semibold':''} truncate">${esc(teams[a]?.name||'???')}</span>
-              </button>
-              <span class="text-[10px] text-gray-300 font-semibold shrink-0 w-6 text-center">VS</span>
-              <button onclick="toggle(${mi},${b})"
-                class="btn-winner flex-1 flex items-center justify-end gap-1.5 px-2.5 py-2.5 rounded-lg text-sm font-medium text-right
-                ${w===b ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-200' : (w!==null ? 'bg-gray-100 text-gray-300 border border-gray-200 cursor-default' : 'bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100')}">
-                <span class="${w===b?'font-semibold':''} truncate">${esc(teams[b]?.name||'???')}</span>
-                <span class="text-base">${w===b?'✅':''}</span>
-              </button>
-            </div>
-          </div>
-        </div>`;
-      }).join('');
-    }
-
-    // ==================== ACTIONS ====================
-    async function toggle(mi, ti) {
-      if (saving) return;
-
-      const newPoints = [...points];
-      const prev = newPoints[mi];
-
-      if (prev === ti) {
-        newPoints[mi] = null;
-      } else {
-        newPoints[mi] = ti;
-      }
-
-      // Guardar primero, actualizar UI después
-      saving = true;
-      try {
-        await saveAll(teams, newPoints);
-        points = newPoints;
-        lastPayload = JSON.stringify(points);
-        lastPayloadTeams = JSON.stringify(teams);
-        saving = false;
-        render();
-        showToast(prev === ti ? '✖️ Anulado' : `✅ ${teams[ti].name} +1`);
-      } catch(e) {
-        saving = false;
-        showToast('❌ Error al guardar');
+async function refresh() {
+  if (busy) return;
+  const v = version;
+  try {
+    const next = await load();
+    if (v !== version) return;
+    const changed = JSON.stringify(next) !== JSON.stringify(state);
+    state = next;
+    if (changed) render();
+    $('status').textContent = 'Resultados al día';
+  } catch (e) {
+    $('status').textContent = `Error al cargar (${e.message}), reintentando…`;
+  }
+}
+function ranking() {
+  const t = state.teams.map((name, i) => ({ i, name, won: 0, lost: 0 }));
+  state.points.forEach((w, m) => {
+    if (w === null) return;
+    t[w].won++;
+    t[MATCHES[m].find(x => x !== w)].lost++;
+  });
+  t.sort((a, b) => b.won - a.won || a.i - b.i);
+  for (let s = 0; s < 4;) {
+    const group = t.filter(x => x.won === t[s].won);
+    group.forEach(x => x.pos = s + 1);
+    if (group.length === 2) {
+      const [a, b] = group;
+      const w = state.points[MATCHES.findIndex(m => m.includes(a.i) && m.includes(b.i))];
+      if (w !== null) {
+        if (w === b.i) { t[s] = b; t[s+1] = a; }
+        t[s+1].pos = s + 2;
       }
     }
+    s += group.length;
+  }
+  return t;
+}
 
-    async function rename(el, idx) {
-      const name = el.textContent.trim();
-      if (!name) { el.textContent = teams[idx].name; return; }
-      if (name === teams[idx].name) return;
-      const old = teams[idx].name;
-      teams[idx].name = name;
-      render();
-      try {
-        await saveAll(teams, points);
-      } catch(e) {
-        teams[idx].name = old;
-        render();
-        showToast('❌ Error al renombrar');
-      }
-    }
+function side(m, team) {
+  const w = state.points[m];
+  const cls = w === null ? '' : w === team ? 'win' : 'lose';
+  return `<button class="side ${cls}" data-m="${m}" data-t="${team}" aria-pressed="${w === team}" ${busy ? 'disabled' : ''}>
+    ${esc(state.teams[team])}<small>${w === team ? '🎾 Ganadores' : ''}</small></button>`;
+}
 
-    function toggleTheme() {
-      const isDark = document.body.classList.toggle('dark');
-      document.body.style.background = isDark ? '#0f172a' : '#f9fafb';
-      document.body.style.color = isDark ? '#f1f5f9' : '#111827';
-      document.querySelectorAll('.bg-white, .bg-gray-50, .bg-amber-50, header').forEach(el => {
-        if (isDark) {
-          el.style.background = '#1e293b';
-          el.style.borderColor = '#334155';
-          el.style.color = '#f1f5f9';
-        } else {
-          el.style.background = '';
-          el.style.borderColor = '';
-          el.style.color = '';
-        }
-      });
-    }
+function render() {
+  if (!state) return;
+  $('app').hidden = false;
+  const played = state.points.filter(w => w !== null).length;
+  const t = ranking();
+  $('progress').style.width = played / 6 * 100 + '%';
+  $('count').textContent = `${played} de 6 partidos jugados`;
 
-    async function resetAll() {
-      if (saving) return;
-      if (!confirm('¿Reiniciar toda la liguilla?')) return;
-      points = [null,null,null,null,null,null];
-      render();
-      try {
-        await saveAll(teams, points);
-        showToast('🔄 Reiniciado');
-      } catch(e) { showToast('❌ Error'); }
-    }
+  const leaders = t.filter(x => x.pos === 1);
+  $('champ').hidden = played < 6;
+  $('champ').textContent = leaders.length === 1
+    ? `🏆 Campeones: ${leaders[0].name}`
+    : `Empate arriba entre ${leaders.map(x => x.name).join(', ')}. ¡Toca desempate!`;
 
-    // ==================== TOAST ====================
-    let tmr;
-    function showToast(m) {
-      const el = document.getElementById('toast');
-      el.textContent = m;
-      el.style.opacity = '1';
-      el.style.pointerEvents = 'none';
-      clearTimeout(tmr);
-      tmr = setTimeout(() => { el.style.opacity = '0'; }, 2000);
-    }
+  $('table').innerHTML = t.map(x => `<tr class="${played && x.pos === 1 ? 'lead' : ''}">
+    <td>${x.pos}</td><td>${esc(x.name)}</td><td>${x.won + x.lost}</td><td>${x.lost}</td><td>${x.won}</td></tr>`).join('');
 
-    function esc(s) { const d = document.createElement('div'); d.textContent=s; return d.innerHTML; }
+  $('matches').innerHTML = ROUNDS.map((round, r) => `<h3>Jornada ${r+1}</h3>` + round.map(m =>
+    `<div class="court">${side(m, MATCHES[m][0])}${side(m, MATCHES[m][1])}</div>`).join('')).join('');
+}
 
-    // ==================== INIT ====================
-    async function init() {
-      try {
-        const data = await loadAll();
-        teams = data.teams.map(t => ({ ...t }));
-        points = [...data.points];
-        lastPayload = JSON.stringify(points);
-        lastPayloadTeams = JSON.stringify(teams);
-      } catch(e) {
-        document.getElementById('loader').innerHTML =
-          '<p class="text-red-400 text-lg">❌</p><p class="text-gray-400 text-sm mt-1">Error de conexión</p>' +
-          '<button onclick="location.reload()" class="mt-3 px-4 py-2 rounded-lg bg-emerald-500 text-white text-sm font-medium">Reintentar</button>';
-        return;
-      }
-      render();
-      connectRealtime();
-    }
+let timer;
+function toast(text, undo) {
+  const el = $('toast'), btn = el.querySelector('button');
+  el.querySelector('span').textContent = text;
+  btn.hidden = !undo;
+  btn.onclick = () => { el.hidden = true; undo(); };
+  el.hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(() => el.hidden = true, 5000);
+}
 
-    // Dark mode
-    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      document.body.classList.add('dark');
-      document.body.style.background = '#0f172a';
-      document.body.style.color = '#f1f5f9';
-    }
+$('matches').onclick = async e => {
+  const b = e.target.closest('.side');
+  if (!b) return;
+  const m = +b.dataset.m, team = +b.dataset.t;
+  const before = state.points[m];
+  const after = before === team ? null : team;
+  if (await save(s => s.points[m] = after)) {
+    toast(after === null ? 'Resultado anulado' : `Ganan ${state.teams[team]}`,
+      () => save(s => s.points[m] = before));
+  }
+};
 
-    init();
-  </script>
+let original = [], armed = false;
+$('edit').onclick = () => {
+  original = [...state.teams];
+  $('fields').innerHTML = original.map((n, i) =>
+    `<label>Pareja ${i+1}<input maxlength="30" value="${esc(n)}"></label>`).join('');
+  armed = false;
+  $('reset').textContent = 'Borrar todos los resultados';
+  $('dlg').returnValue = '';
+  $('dlg').showModal();
+};
+$('dlg').onclose = async () => {
+  if ($('dlg').returnValue !== 'save') return;
+  const names = [...$('fields').querySelectorAll('input')].map(i => i.value.trim());
+  if (await save(s => names.forEach((n, i) => { if (n && n !== original[i]) s.teams[i] = n; })))
+    toast('Nombres guardados');
+};
+$('reset').onclick = async () => {
+  if (!armed) { armed = true; $('reset').textContent = 'Toca otra vez para borrarlo todo'; return; }
+  $('dlg').close('cancel');
+  if (await save(s => s.points.fill(null))) toast('Resultados borrados');
+};
+
+// Tema
+let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+try { theme = localStorage.getItem('tema') || theme; } catch {}
+document.documentElement.dataset.theme = theme;
+$('theme').onclick = () => {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem('tema', theme); } catch {}
+};
+
+// Tiempo real, con consulta periódica de respaldo
+function realtime() {
+  const ws = new WebSocket(`${URL_BASE.replace('https', 'wss')}/realtime/v1/websocket?apikey=${KEY}&vsn=1.0.0`);
+  const send = (topic, event, payload) => ws.send(JSON.stringify({ topic, event, payload, ref: String(Date.now()) }));
+  let beat;
+  ws.onopen = () => {
+    send('realtime:liguilla', 'phx_join', { config: { postgres_changes: [{ event: '*', schema: 'public', table: 'liguilla_padel' }] } });
+    beat = setInterval(() => send('phoenix', 'heartbeat', {}), 25000);
+  };
+  ws.onmessage = e => { if (JSON.parse(e.data).event === 'postgres_changes') refresh(); };
+  ws.onclose = () => { clearInterval(beat); setTimeout(realtime, 5000); };
+}
+setInterval(() => { if (!document.hidden) refresh(); }, 8000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+refresh();
+realtime();
+</script>
 </body>
 </html>
