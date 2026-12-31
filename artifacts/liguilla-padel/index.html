@@ -51,6 +51,13 @@ input{width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);b
 label{display:block;margin-top:10px;font-size:.9rem;color:var(--mute)}
 input{color:var(--ink)}
 [hidden]{display:none!important}
+.rules{padding:12px 14px;border:1px solid var(--court);border-radius:14px;background:var(--card);margin-top:16px;font-size:.85rem}
+.rules summary{cursor:pointer;font-weight:600;color:var(--court);padding:2px 0}
+.rules ol{margin:10px 0 2px 18px;display:flex;flex-direction:column;gap:6px;color:var(--ink)}
+.rules li{line-height:1.5}
+.rules small{color:var(--mute);display:block;margin-top:6px}
+#tiebreaker{display:none;margin-top:16px;padding:14px;border-radius:14px;background:var(--ball);color:#17230a;text-align:center;font-weight:600}
+#tiebreaker button{display:inline-block;margin-top:8px;padding:8px 18px;border-radius:10px;background:#17230ae0;color:var(--ball);font-weight:600;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -60,13 +67,30 @@ input{color:var(--ink)}
     <button class="btn" id="theme" aria-label="Cambiar tema">🌓</button>
   </header>
 
+  <details class="rules">
+    <summary>📋 Reglas del torneo</summary>
+    <ol>
+      <li><strong>Formato:</strong> Todos contra todos — 6 partidos, 4 parejas.</li>
+      <li>Cada partido se juega a un <strong>set de 4 juegos</strong>.</li>
+      <li>Si se llega a <strong>3-3</strong>, se juega un <strong>tie break a 7 puntos</strong> (quien llega a 7 con +2 gana el partido).</li>
+      <li>Gana la pareja que más <strong>partidos</strong> sume (1 punto por victoria).</li>
+      <li>Si hay empate a puntos, se juega un <strong>partido extra o super tiebreak</strong> según el tiempo disponible.</li>
+    </ol>
+    <small>🏆 Toca la pareja ganadora de cada partido. Vuelve a tocarla para anular.</small>
+  </details>
+
+  <div id="tiebreaker">
+    ⚡ Empate a puntos — hace falta desempate
+    <button onclick="document.querySelector('.rules').open = true; window.scrollTo(0,0)">Ver normas</button>
+  </div>
+
   <div id="app" hidden>
     <div class="bar"><i id="progress"></i></div>
     <p class="mute" id="count"></p>
     <div id="champ" hidden></div>
 
     <section>
-      <div class="row"><h2>Clasificación</h2><button class="btn" id="edit">Editar parejas</button></div>
+      <div class="row"><h2>Clasificación</h2><button class="btn" id="edit" style="font-size:.82rem">Editar parejas</button></div>
       <div class="card"><table>
         <thead><tr><th>#</th><th>Pareja</th><th title="Jugados">PJ</th><th title="Perdidos">P</th><th title="Ganados, 1 punto cada uno">Pts</th></tr></thead>
         <tbody id="table"></tbody>
@@ -124,42 +148,20 @@ async function load() {
   };
 }
 
-async function save(change) {
-  if (busy) return false;
-  busy = true; version++; render();
-  try {
-    for (let i = 0; i < 3; i++) {
-      const next = await load();
-      change(next);
-      const same = Object.entries(next.row).map(([k, v]) =>
-        `&${k}=` + (v === null ? 'is.null' : 'eq.' + encodeURIComponent(JSON.stringify(v)))).join('');
-      const rows = await api(same, { method: 'PATCH', body: JSON.stringify({
-        teams: next.teams.map(name => ({ name })), points: next.points
-      })});
-      if (rows.length) { state = next; return true; }
-    }
-    throw new Error('No se pudo escribir');
-  } catch (e) {
-    console.error(e);
-    toast(`No se ha guardado (${e.message}). Vuelve a intentarlo.`);
-    return false;
-  } finally { busy = false; render(); }
-}
-
 async function refresh() {
   if (busy) return;
   const v = version;
   try {
     const next = await load();
     if (v !== version) return;
-    const changed = JSON.stringify(next) !== JSON.stringify(state);
     state = next;
-    if (changed) render();
+    render();
     $('status').textContent = 'Resultados al día';
   } catch (e) {
     $('status').textContent = `Error al cargar (${e.message}), reintentando…`;
   }
 }
+
 function ranking() {
   const t = state.teams.map((name, i) => ({ i, name, won: 0, lost: 0 }));
   state.points.forEach((w, m) => {
@@ -196,16 +198,21 @@ function render() {
   $('app').hidden = false;
   const played = state.points.filter(w => w !== null).length;
   const t = ranking();
+
   $('progress').style.width = played / 6 * 100 + '%';
   $('count').textContent = `${played} de 6 partidos jugados`;
 
-  const leaders = t.filter(x => x.pos === 1);
+  const leaders = t.filter(x => x.won === t[0].won);
+  const tied = leaders.length > 1;
+  $('tiebreaker').style.display = tied && played >= 6 ? 'block' : 'none';
   $('champ').hidden = played < 6;
-  $('champ').textContent = leaders.length === 1
-    ? `🏆 Campeones: ${leaders[0].name}`
-    : `Empate arriba entre ${leaders.map(x => x.name).join(', ')}. ¡Toca desempate!`;
+  if (played >= 6) {
+    $('champ').textContent = !tied
+      ? `🏆 Campeones: ${leaders[0].name}`
+      : `⚖️ Empate a ${leaders[0].won} pts — toca partido extra o super tiebreak`;
+  }
 
-  $('table').innerHTML = t.map(x => `<tr class="${played && x.pos === 1 ? 'lead' : ''}">
+  $('table').innerHTML = t.map(x => `<tr class="${played && x.pos === 1 && !tied ? 'lead' : ''}">
     <td>${x.pos}</td><td>${esc(x.name)}</td><td>${x.won + x.lost}</td><td>${x.lost}</td><td>${x.won}</td></tr>`).join('');
 
   $('matches').innerHTML = ROUNDS.map((round, r) => `<h3>Jornada ${r+1}</h3>` + round.map(m =>
@@ -229,13 +236,10 @@ $('matches').onclick = e => {
   const m = +b.dataset.m, team = +b.dataset.t;
   const before = state.points[m];
   const after = before === team ? null : team;
-  // Render optimista inmediato
   state.points[m] = after;
   render();
-  const name = state.teams[team];
-  toast(after === null ? '✖️ Anulado' : `✅ ${name}`,
+  toast(after === null ? '✖️ Anulado' : `✅ ${state.teams[team]}`,
     () => { state.points[m] = before; render(); save(s => s.points[m] = before); });
-  // Guardar en background
   busy = true;
   (async () => {
     try {
@@ -252,6 +256,26 @@ $('matches').onclick = e => {
     } finally { busy = false; }
   })();
 };
+
+async function save(change) {
+  if (busy) return false;
+  busy = true;
+  try {
+    const next = await load();
+    change(next);
+    const same = Object.entries(next.row).map(([k, v]) =>
+      `&${k}=` + (v === null ? 'is.null' : 'eq.' + encodeURIComponent(JSON.stringify(v)))).join('');
+    const rows = await api(same, { method: 'PATCH', body: JSON.stringify({
+      teams: next.teams.map(name => ({ name })), points: next.points
+    })});
+    if (rows.length) { state = next; return true; }
+    throw new Error('No se pudo escribir');
+  } catch (e) {
+    console.error(e);
+    toast(`No se ha guardado. Vuelve a intentarlo.`);
+    return false;
+  } finally { busy = false; render(); }
+}
 
 let original = [], armed = false;
 $('edit').onclick = () => {
@@ -275,7 +299,6 @@ $('reset').onclick = async () => {
   if (await save(s => s.points.fill(null))) toast('Resultados borrados');
 };
 
-// Tema
 let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 try { theme = localStorage.getItem('tema') || theme; } catch {}
 document.documentElement.dataset.theme = theme;
@@ -285,21 +308,17 @@ $('theme').onclick = () => {
   try { localStorage.setItem('tema', theme); } catch {}
 };
 
-// Tiempo real, con consulta periódica de respaldo
 function realtime() {
   const ws = new WebSocket(`${URL_BASE.replace('https', 'wss')}/realtime/v1/websocket?apikey=${KEY}&vsn=1.0.0`);
   const send = (topic, event, payload) => ws.send(JSON.stringify({ topic, event, payload, ref: String(Date.now()) }));
   let beat;
   ws.onopen = () => {
-    // Topic correcto para postgres_changes
     send('realtime:public:liguilla_padel', 'phx_join', { config: { broadcast: { ack: false }, presence: { key: '' } } });
     beat = setInterval(() => send('phoenix', 'heartbeat', {}), 25000);
   };
   ws.onmessage = e => {
-    try {
-      const msg = JSON.parse(e.data);
-      if (msg.event === 'postgres_changes' || (msg.payload && msg.payload.record)) refresh();
-    } catch(_) {}
+    try { const msg = JSON.parse(e.data); if (msg.event === 'postgres_changes' || (msg.payload?.record)) refresh(); }
+    catch(_) {}
   };
   ws.onclose = () => { clearInterval(beat); setTimeout(realtime, 5000); };
 }
