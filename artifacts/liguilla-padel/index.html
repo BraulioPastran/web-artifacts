@@ -242,16 +242,16 @@
         return `<div class="fi" style="animation-delay:${mi*0.04}s">
           <div class="bg-white border ${r?'border-emerald-200':'border-gray-200'} rounded-xl px-3 py-2.5">
             <div class="flex items-center gap-1.5">
-              <button onclick="toggle(${mi},${a})" ${saving?'disabled':''}
+              <button onclick="toggle(${mi},${a})"
                 class="btn-winner flex-1 flex items-center gap-1.5 px-2.5 py-2.5 rounded-lg text-sm font-medium text-left
-                ${w===a?'bg-emerald-500 text-white shadow-sm shadow-emerald-200':'bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100'}">
+                ${w===a ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-200' : (w!==null ? 'bg-gray-100 text-gray-300 border border-gray-200 cursor-default' : 'bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100')}">
                 <span class="text-base">${w===a?'✅':''}</span>
                 <span class="${w===a?'font-semibold':''} truncate">${esc(teams[a]?.name||'???')}</span>
               </button>
               <span class="text-[10px] text-gray-300 font-semibold shrink-0 w-6 text-center">VS</span>
-              <button onclick="toggle(${mi},${b})" ${saving?'disabled':''}
+              <button onclick="toggle(${mi},${b})"
                 class="btn-winner flex-1 flex items-center justify-end gap-1.5 px-2.5 py-2.5 rounded-lg text-sm font-medium text-right
-                ${w===b?'bg-emerald-500 text-white shadow-sm shadow-emerald-200':'bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100'}">
+                ${w===b ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-200' : (w!==null ? 'bg-gray-100 text-gray-300 border border-gray-200 cursor-default' : 'bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100')}">
                 <span class="${w===b?'font-semibold':''} truncate">${esc(teams[b]?.name||'???')}</span>
                 <span class="text-base">${w===b?'✅':''}</span>
               </button>
@@ -264,21 +264,30 @@
     // ==================== ACTIONS ====================
     async function toggle(mi, ti) {
       if (saving) return;
+
+      const newPoints = [...points];
+      const prev = newPoints[mi];
+
+      if (prev === ti) {
+        newPoints[mi] = null;
+      } else {
+        newPoints[mi] = ti;
+      }
+
+      // Guardar primero, actualizar UI después
       saving = true;
-      const prev = points[mi];
-      if (prev === ti) { points[mi] = null; } else { points[mi] = ti; }
-      render();
       try {
-        await saveAll(teams, points);
+        await saveAll(teams, newPoints);
+        points = newPoints;
         lastPayload = JSON.stringify(points);
         lastPayloadTeams = JSON.stringify(teams);
+        saving = false;
+        render();
         showToast(prev === ti ? '✖️ Anulado' : `✅ ${teams[ti].name} +1`);
       } catch(e) {
-        points[mi] = prev;
-        render();
+        saving = false;
         showToast('❌ Error al guardar');
       }
-      saving = false;
     }
 
     async function rename(el, idx) {
