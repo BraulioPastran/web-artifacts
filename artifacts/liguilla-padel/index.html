@@ -223,16 +223,34 @@ function toast(text, undo) {
   timer = setTimeout(() => el.hidden = true, 5000);
 }
 
-$('matches').onclick = async e => {
+$('matches').onclick = e => {
   const b = e.target.closest('.side');
-  if (!b) return;
+  if (!b || busy) return;
   const m = +b.dataset.m, team = +b.dataset.t;
   const before = state.points[m];
   const after = before === team ? null : team;
-  if (await save(s => s.points[m] = after)) {
-    toast(after === null ? 'Resultado anulado' : `Ganan ${state.teams[team]}`,
-      () => save(s => s.points[m] = before));
-  }
+  // Render optimista inmediato
+  state.points[m] = after;
+  render();
+  const name = state.teams[team];
+  toast(after === null ? '✖️ Anulado' : `✅ ${name}`,
+    () => { state.points[m] = before; render(); save(s => s.points[m] = before); });
+  // Guardar en background
+  busy = true;
+  (async () => {
+    try {
+      const next = await load();
+      next.points[m] = after;
+      const rows = await api('&' + Object.entries(next.row).map(([k, v]) =>
+        `${k}=` + (v === null ? 'is.null' : 'eq.' + encodeURIComponent(JSON.stringify(v)))).join('&'),
+        { method: 'PATCH', body: JSON.stringify({ teams: next.teams.map(n => ({ name: n })), points: next.points }) });
+      if (rows.length) state = { row: rows[0], teams: next.teams, points: next.points };
+    } catch(e) {
+      state.points[m] = before;
+      render();
+      toast('❌ No se guardó. Reintenta.');
+    } finally { busy = false; }
+  })();
 };
 
 let original = [], armed = false;
@@ -273,14 +291,19 @@ function realtime() {
   const send = (topic, event, payload) => ws.send(JSON.stringify({ topic, event, payload, ref: String(Date.now()) }));
   let beat;
   ws.onopen = () => {
-    send('realtime:liguilla', 'phx_join', { config: { postgres_changes: [{ event: '*', schema: 'public', table: 'liguilla_padel' }] } });
+    // Topic correcto para postgres_changes
+    send('realtime:public:liguilla_padel', 'phx_join', { config: { broadcast: { ack: false }, presence: { key: '' } } });
     beat = setInterval(() => send('phoenix', 'heartbeat', {}), 25000);
   };
-  ws.onmessage = e => { if (JSON.parse(e.data).event === 'postgres_changes') refresh(); };
+  ws.onmessage = e => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.event === 'postgres_changes' || (msg.payload && msg.payload.record)) refresh();
+    } catch(_) {}
+  };
   ws.onclose = () => { clearInterval(beat); setTimeout(realtime, 5000); };
 }
-setInterval(() => { if (!document.hidden) refresh(); }, 8000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+setInterval(refresh, 5000);
 refresh();
 realtime();
 </script>
